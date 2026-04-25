@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Stylosynth | Virtual Fitting Hub — AI Wardrobe & Style Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background-color: #050505; color: white; overflow-x: hidden; }
+        .glass { background: rgba(15, 15, 15, 0.75); backdrop-filter: blur(14px); border: 1px solid rgba(197, 160, 89, 0.25); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .gold-gradient {
+            background: linear-gradient(135deg, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+        }
+        #bg-overlay {
+            transition: opacity 0.25s ease;
+            background-size: cover;
+            background-position: center 30%;
+            position: absolute;
+            inset: 0;
+            background-image: url('https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?q=80&w=2070&auto=format&fit=crop');
+            opacity: 0.55;
+            z-index: 0;
+        }
+        .wardrobe-item {
+            position: relative;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            transition: all 0.2s ease;
+            height: 52px;
+            z-index: 10;
+            cursor: pointer;
+        }
+        .wardrobe-item:hover { border-color: #C5A059; transform: translateX(4px); }
+        .item-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.65) 100%); z-index: 1; }
+        .item-content { position: relative; z-index: 2; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; height: 100%; }
+        .ai-size-box {
+            background: rgba(197, 160, 89, 0.2);
+            border: 1px solid #C5A059;
+            color: #C5A059;
+            font-size: 8px;
+            font-weight: 900;
+            padding: 3px 7px;
+            border-radius: 20px;
+            min-width: 40px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+        #darkness-control { width: 88px; accent-color: #C5A059; cursor: pointer; }
+        
+        .ai-inner-bg {
+            position: absolute;
+            inset: 0;
+            background-image: url('https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.65);
+            z-index: 1;
+            transition: opacity 0.4s;
+        }
+        
+        .bottom-scene-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #000000dd;
+            backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(197, 160, 89, 0.4);
+            padding: 10px 12px;
+            z-index: 100;
+        }
+        .env-card {
+            flex: 1;
+            height: 78px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.12);
+            transition: all 0.2s ease;
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            border-radius: 14px;
+        }
+        .env-card.active { border: 2px solid #C5A059; transform: scale(1.01); box-shadow: 0 0 12px rgba(197,160,89,0.3); }
+        .env-label {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .lang-select {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(197, 160, 89, 0.5);
+            color: #C5A059;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 32px;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        .gender-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .gender-btn.active {
+            background: #C5A059;
+            color: black;
+            border-color: #C5A059;
+            font-weight: 900;
+        }
+
+        .news-card { transition: all 0.2s ease; border: 1px solid rgba(197,160,89,0.15); }
+        .news-card:hover { transform: translateY(-3px); background: rgba(197,160,89,0.1); border-color: #C5A059; }
+        .sale-badge { background: #ff4757; color: white; font-size: 8px; padding: 2px 6px; border-radius: 4px; font-weight: 900; text-transform: uppercase; animation: pulse 1.5s infinite; }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .visitor-counter {
+            background: rgba(197, 160, 89, 0.1);
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            border-radius: 8px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            background: #2ecc71;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #2ecc71;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        @media (max-width: 1024px) {
+            .bottom-scene-container .env-card { height: 60px; }
+        }
+    </style>
+</head>
+<body class="pb-44 relative"> 
+
+    <div id="bg-overlay"></div>
+
+    <nav class="fixed w-full z-50 glass py-4 px-6 flex flex-wrap justify-between items-center border-b border-[#C5A059]/30 backdrop-blur-md">
+        <div class="flex flex-col">
+            <div class="text-xl tracking-tighter gold-gradient uppercase leading-5">Stylosynth</div>
+            <div class="text-[7px] font-bold tracking-[0.2em] text-[#C5A059] uppercase mt-1">Defined by Fit. Driven by Style.</div>
+        </div>
+
+        <div class="visitor-counter hidden md:flex">
+            <div class="live-dot"></div>
+            <div class="flex flex-col">
+                <span class="text-[7px] text-white/50 uppercase font-black tracking-widest leading-none">Live Visitors</span>
+                <span id="visitor-num" class="text-[10px] text-white font-bold">1,402</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-2 border border-[#C5A059]/40 rounded-full px-3 py-1.5 bg-black/40">
+                <i class="fa-solid fa-moon text-[#C5A059] text-[10px]"></i>
+                <input type="range" id="darkness-control" min="0" max="1" step="0.1" value="0.55" oninput="adjustDarkness(this.value)">
+            </div>
+            <div class="flex items-center gap-1 border-l border-white/20 pl-4">
+                <i class="fa-solid fa-earth-asia text-[#C5A059] text-[11px]"></i>
+                <select class="lang-select uppercase text-[10px]">
+                    <option>EN</option>
+                    <option>MY</option>
+                </select>
+            </div>
+            <button class="bg-[#C5A059] text-black text-[10px] font-extrabold px-6 py-2 rounded-full uppercase hover:bg-white transition-all duration-300 ml-2 shadow-md">Sign In</button>
+        </div>
+    </nav>
+
+    <div class="pt-28 flex flex-col lg:flex-row min-h-screen relative z-10">
+        <aside class="lg:w-80 w-full p-5 border-r border-[#C5A059]/20 glass overflow-y-auto h-[calc(100vh-170px)] no-scrollbar">
+            <h3 class="text-[#C5A059] text-[10px] font-bold tracking-widest mb-5 uppercase border-b border-[#C5A059]/30 pb-2 flex items-center gap-2"><i class="fa-regular fa-circle-check"></i>Digital Wardrobe · AI Fit</h3>
+            
+            <div class="space-y-2.5">
+                <div onclick="openAffiliate('branded cap')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1521369909029-2afed882baee?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase tracking-wide"><i class="fa-solid fa-hat-cowboy mr-2 text-[#C5A059]"></i> Hats / Caps</span><div class="ai-size-box">FREE SIZE</div></div>
+                </div>
+                <div onclick="openAffiliate('branded sunglasses')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-glasses mr-2 text-[#C5A059]"></i> Eyewear / Sunglasses</span><div class="ai-size-box">OPTICAL</div></div>
+                </div>
+                <div onclick="openAffiliate('men innerwear mall')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-mars mr-2 text-[#C5A059]"></i> Innerwear (M)</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('women innerwear mall')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1503341455253-2ba7238f077d?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-venus mr-2 text-[#C5A059]"></i> Innerwear (W)</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('branded t-shirt')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-shirt mr-2 text-[#C5A059]"></i> Tops / Tees</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('branded blazer')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-user-tie mr-2 text-[#C5A059]"></i> Suits / Blazers</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('branded jacket')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1551028719-00167b16eacf?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-vest mr-2 text-[#C5A059]"></i> Jackets / Coats</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('branded denim pants')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-socks mr-2 text-[#C5A059]"></i> Pants / Denim</span><div class="ai-size-box dyn-size">--</div></div>
+                </div>
+                <div onclick="openAffiliate('branded sneakers')" class="wardrobe-item rounded-xl flex items-center" style="background-image: url('https://images.unsplash.com/photo-1549298916-b41d501d3772?q=80&w=400&auto=format');">
+                    <div class="item-overlay"></div>
+                    <div class="item-content"><span class="text-[9px] font-bold uppercase"><i class="fa-solid fa-shoe-prints mr-2 text-[#C5A059]"></i> Footwear</span><div class="ai-size-box">FREE</div></div>
+                </div>
+            </div>
+            <div class="mt-5 pt-3 text-[8px] text-white/30 text-center border-t border-white/10"><i class="fa-regular fa-gem"></i> AI-synced sizing · real-time adjustments</div>
+        </aside>
+
+        <main class="flex-1 p-6 lg:p-8 grid grid-cols-1 xl:grid-cols-3 gap-8 h-[calc(100vh-170px)] overflow-y-auto no-scrollbar">
+            <div class="xl:col-span-2 flex flex-col gap-6">
+                <div id="ai-screen" class="relative w-full aspect-video rounded-[36px] border border-[#C5A059]/40 overflow-hidden bg-black flex items-center justify-center shadow-2xl">
+                    <div class="ai-inner-bg"></div> 
+                    <div id="upload-ui" class="relative z-20 text-center p-6 glass rounded-2xl border border-[#C5A059]/30 backdrop-blur-md max-w-sm mx-4">
+                        <div class="relative z-10">
+                            <i class="fa-solid fa-camera-retro text-[#C5A059] text-4xl mb-3"></i>
+                            <h2 class="text-white text-xs font-black uppercase tracking-widest mb-1">AI Body Scanner</h2>
+                            <p class="text-[8px] text-white/80 uppercase tracking-[0.2em] mb-4 font-medium">Upload full-body photo — instant fit</p>
+                            <label for="file-input" class="cursor-pointer bg-[#C5A059] text-black px-8 py-2 rounded-full font-extrabold text-[10px] uppercase inline-flex items-center gap-2 transition hover:bg-white shadow-md">📸 Upload Photo</label>
+                            <input type="file" id="file-input" class="hidden" accept="image/*" onchange="handleUpload(event)">
+                        </div>
+                    </div>
+                    <img id="user-photo" src="" class="hidden max-h-[80%] max-w-[85%] object-contain rounded-xl z-30 shadow-2xl border border-white/20">
+                </div>
+
+                <div class="glass p-5 rounded-2xl flex flex-col gap-4 border-l-4 border-[#C5A059]">
+                    <div class="flex flex-wrap items-center justify-between gap-5">
+                        <div class="flex gap-5 items-center">
+                            <div class="flex gap-3">
+                                <div><label class="text-[8px] text-[#C5A059] uppercase font-bold">Height (cm)</label><input type="number" id="height-in" placeholder="175" class="w-16 bg-black/70 border-b border-[#C5A059]/60 text-center text-sm outline-none text-white py-1"></div>
+                                <div><label class="text-[8px] text-[#C5A059] uppercase font-bold">Weight (kg)</label><input type="number" id="weight-in" placeholder="70" class="w-16 bg-black/70 border-b border-[#C5A059]/60 text-center text-sm outline-none text-white py-1"></div>
+                            </div>
+                            
+                            <div class="flex flex-col gap-1 border-l border-white/10 pl-5">
+                                <label class="text-[8px] text-[#C5A059] uppercase font-bold mb-1">Body Profile</label>
+                                <div class="flex gap-2">
+                                    <button onclick="setGender('male')" id="btn-male" class="gender-btn active px-4 py-1.5 rounded-full text-[9px] uppercase flex items-center gap-2">
+                                        <i class="fa-solid fa-mars"></i> Male
+                                    </button>
+                                    <button onclick="setGender('female')" id="btn-female" class="gender-btn px-4 py-1.5 rounded-full text-[9px] uppercase flex items-center gap-2">
+                                        <i class="fa-solid fa-venus"></i> Female
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#C5A059]/20 px-6 py-3 rounded-xl flex items-center gap-4">
+                            <span class="text-[10px] font-black uppercase tracking-wider">AI Optimal Size:</span>
+                            <span id="size-output" class="text-2xl font-black gold-gradient">--</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 border-t border-white/10 pt-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-robot text-[#C5A059] text-[10px]"></i>
+                            <span class="text-[8px] text-white/60 font-black uppercase tracking-widest">Ask Stylosynth AI Stylist</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="ai-question" placeholder="E.g. Is this size loose for a height of 180cm?" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-[10px] outline-none focus:border-[#C5A059] transition text-white">
+                            <button onclick="askAI()" class="bg-[#C5A059] text-black px-4 py-1 rounded-lg text-[10px] font-black uppercase transition hover:scale-105 active:scale-95">Ask</button>
+                        </div>
+                        <div id="ai-answer" class="hidden mt-3 p-3 bg-black/40 rounded-lg border border-[#C5A059]/20 text-[9px] text-[#C5A059] italic leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-5">
+                <div class="flex justify-between items-center">
+                    <h4 class="text-[#C5A059] text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                        <i class="fa-solid fa-bolt-lightning text-[#ff4757]"></i> Flash Sale News
+                    </h4>
+                    <span class="text-[8px] bg-white/10 px-2 py-1 rounded text-white/60 font-bold uppercase">Mall Store Links</span>
+                </div>
+                
+                <div id="news-feed" class="space-y-4">
+                    </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="bottom-scene-container">
+        <div class="flex w-full gap-2.5 overflow-x-auto no-scrollbar px-1">
+            <button onclick="updateScene('office', this)" class="env-card active shrink-0" style="background-image: url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=400');"><div class="env-label"><i class="fa-regular fa-building mr-1"></i> Office</div></button>
+            <button onclick="updateScene('dinner', this)" class="env-card shrink-0" style="background-image: url('https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=400');"><div class="env-label"><i class="fa-regular fa-champagne-glasses mr-1"></i> Dinner</div></button>
+            <button onclick="updateScene('party', this)" class="env-card shrink-0" style="background-image: url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400');"><div class="env-label"><i class="fa-solid fa-music mr-1"></i> Party</div></button>
+            <button onclick="updateScene('street', this)" class="env-card shrink-0" style="background-image: url('https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?w=400');"><div class="env-label"><i class="fa-solid fa-city mr-1"></i> Street</div></button>
+            <button onclick="updateScene('sports', this)" class="env-card shrink-0" style="background-image: url('https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400');"><div class="env-label"><i class="fa-regular fa-futbol mr-1"></i> Sports</div></button>
+            <button onclick="updateScene('nature', this)" class="env-card shrink-0" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400');"><div class="env-label"><i class="fa-regular fa-tree mr-1"></i> Nature</div></button>
+        </div>
+    </div>
+
+    <script>
+        let currentGender = 'male';
+        let currentSize = '--';
+
+        // DATABASE AFFILIATE (Boleh diubah mengikut link ID affiliate anda)
+        const newsDatabase = {
+            office: [
+                { brand: 'UNIQLO Mall', item: 'Smart Comfort Blazer', discount: '30% OFF', price: 'RM 149', platform: 'Shopee', link: 'https://shopee.com.my/search?keyword=uniqlo%20blazer%20mall', status: 'Flash Sale' },
+                { brand: 'ZARA Official', item: 'Slim Fit Oxford Shirt', discount: 'PROMO', price: 'RM 129', platform: 'Lazada', link: 'https://www.lazada.com.my/tag/zara-men-shirt/', status: 'Limited' }
+            ],
+            dinner: [
+                { brand: 'Massimo Dutti', item: 'Silk Evening Gown', discount: '50% OFF', price: 'RM 450', platform: 'Shopee', link: 'https://shopee.com.my/search?keyword=massimo%20dutti%20gown', status: 'Best Seller' },
+                { brand: 'Amazon Fashion', item: 'Premium Silk Suit', discount: 'FREE SHIPPING', price: 'USD 120', platform: 'Amazon', link: 'https://www.amazon.com/s?k=premium+silk+suit', status: 'Global' }
+            ],
+            party: [
+                { brand: 'Adidas Originals', item: 'Metallic Track Jacket', discount: 'HOT DEAL', price: 'RM 199', platform: 'Shopee', link: 'https://shopee.com.my/search?keyword=adidas%20originals%20jacket', status: 'Trending' }
+            ],
+            street: [
+                { brand: 'Levi’s Official', item: '501® Original Jeans', discount: 'VOUCHER RM50', price: 'RM 320', platform: 'Lazada', link: 'https://www.lazada.com.my/tag/levis-501-original/', status: 'Branded' }
+            ],
+            sports: [
+                { brand: 'Under Armour', item: 'Iso-Chill Compression', discount: 'CLEARANCE', price: 'RM 115', platform: 'Shopee', link: 'https://shopee.com.my/search?keyword=under%20armour%20isochill', status: 'Mall Stock' }
+            ],
+            nature: [
+                { brand: 'Timberland', item: 'Rugged Canvas Vest', discount: 'SAVE RM 100', price: 'RM 420', platform: 'Amazon', link: 'https://www.amazon.com/s?k=timberland+canvas+vest', status: 'Outdoor' }
+            ]
+        };
+
+        // FUNGSI UNTUK MEMBUKA LINK AFFILIATE BERDASARKAN PRODUK
+        function openAffiliate(keyword) {
+            const url = `https://shopee.com.my/search?keyword=${encodeURIComponent(keyword + ' mall branded')}`;
+            window.open(url, '_blank');
+        }
+
+        // VISITOR COUNTER
+        setInterval(() => {
+            const count = document.getElementById('visitor-num');
+            let val = parseInt(count.innerText.replace(',', ''));
+            val += Math.floor(Math.random() * 5) - 2;
+            count.innerText = val.toLocaleString();
+        }, 5000);
+        
+        function askAI() {
+            const question = document.getElementById('ai-question').value.toLowerCase();
+            const answerBox = document.getElementById('ai-answer');
+            const h = document.getElementById('height-in').value;
+            
+            answerBox.classList.remove('hidden');
+            answerBox.innerHTML = "AI is thinking...";
+
+            setTimeout(() => {
+                let response = "Berdasarkan profil " + currentGender + " (" + h + "cm), saiz " + currentSize + " adalah fit terbaik untuk standard Mall. Saya syorkan anda lihat koleksi 'Mall Official' di Shopee untuk kualiti terjamin.";
+                
+                if(question.includes("loose") || question.includes("longgar")) response = "Untuk saiz " + currentSize + ", ia akan memberikan Standard Fit. Jika mahu 'Oversized' seperti trend sekarang, saya cadangkan ambil satu saiz lebih besar.";
+                if(question.includes("ketat") || question.includes("tight")) response = "Saiz " + currentSize + " direka untuk 'Slim-Look'. Ia tidak akan menjerut badan jika berat anda dalam julat ideal.";
+                
+                answerBox.innerHTML = "<i class='fa-solid fa-sparkles mr-2'></i>" + response;
+            }, 800);
+        }
+
+        function setGender(gender) {
+            currentGender = gender;
+            document.getElementById('btn-male').classList.toggle('active', gender === 'male');
+            document.getElementById('btn-female').classList.toggle('active', gender === 'female');
+            updateSizes();
+        }
+
+        function updateScene(key, btn) {
+            document.querySelectorAll('.env-card').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+            const newsFeed = document.getElementById('news-feed');
+            if(!newsFeed) return;
+            newsFeed.innerHTML = '';
+            
+            const sales = newsDatabase[key] || newsDatabase.office;
+            sales.forEach(sale => {
+                const icon = sale.platform === 'Amazon' ? 'fa-amazon' : 'fa-bag-shopping';
+                newsFeed.innerHTML += `
+                    <div class="block glass p-4 rounded-xl news-card border-l-2 border-[#C5A059]">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[7px] font-black text-[#C5A059] uppercase tracking-widest">${sale.brand}</span>
+                            <span class="sale-badge">${sale.status}</span>
+                        </div>
+                        <h5 class="text-[10px] font-bold text-white uppercase mb-1">${sale.item}</h5>
+                        <div class="flex justify-between items-center mt-3">
+                            <div class="flex flex-col">
+                                <span class="text-[8px] text-[#ff4757] font-black">${sale.discount}</span>
+                                <span class="text-[11px] text-white font-bold">${sale.price}</span>
+                            </div>
+                            <a href="${sale.link}" target="_blank" class="bg-white/10 hover:bg-[#C5A059] hover:text-black text-white text-[8px] font-black px-4 py-1.5 rounded-full transition uppercase flex items-center gap-2">
+                                <i class="fa-brands ${icon}"></i> Buy on ${sale.platform}
+                            </a>
+                        </div>
+                    </div>`;
+            });
+        }
+        
+        function adjustDarkness(value) {
+            const overlay = document.getElementById('bg-overlay');
+            if(overlay) overlay.style.opacity = value;
+        }
+        
+        function handleUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const userImg = document.getElementById('user-photo');
+                const uploadUI = document.getElementById('upload-ui');
+                const aiBg = document.querySelector('.ai-inner-bg');
+                if(userImg && uploadUI && aiBg) {
+                    userImg.src = e.target.result;
+                    userImg.classList.remove('hidden');
+                    uploadUI.classList.add('hidden');
+                    aiBg.style.display = 'none';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function updateSizes() {
+            const hInput = document.getElementById('height-in');
+            const wInput = document.getElementById('weight-in');
+            const height = parseFloat(hInput.value);
+            const weight = parseFloat(wInput.value);
+            let sizeLabel = '--';
+            
+            if(!isNaN(height) && !isNaN(weight) && height > 50 && weight > 20) {
+                const bmi = weight / ((height/100)*(height/100));
+                
+                if (currentGender === 'male') {
+                    if (bmi < 18.5) sizeLabel = (height > 180) ? 'M' : 'S';
+                    else if (bmi < 23) sizeLabel = (height > 185) ? 'L' : 'M';
+                    else if (bmi < 27) sizeLabel = 'L';
+                    else if (bmi < 31) sizeLabel = 'XL';
+                    else sizeLabel = 'XXL';
+                } else {
+                    if (bmi < 17.5) sizeLabel = (height > 170) ? 'S' : 'XS';
+                    else if (bmi < 21) sizeLabel = (height > 175) ? 'M' : 'S';
+                    else if (bmi < 25) sizeLabel = 'M';
+                    else if (bmi < 29) sizeLabel = 'L';
+                    else sizeLabel = 'XL';
+                }
+            }
+            
+            currentSize = sizeLabel;
+            const sizeSpan = document.getElementById('size-output');
+            if(sizeSpan) sizeSpan.innerText = sizeLabel;
+            const allDynamic = document.querySelectorAll('.dyn-size');
+            allDynamic.forEach(el => { if(el) el.innerText = sizeLabel !== '--' ? sizeLabel : '--'; });
+        }
+        
+        const hIn = document.getElementById('height-in');
+        const wIn = document.getElementById('weight-in');
+        if(hIn) hIn.addEventListener('input', updateSizes);
+        if(wIn) wIn.addEventListener('input', updateSizes);
+        
+        setTimeout(() => {
+            if(!hIn.value) hIn.value = '172';
+            if(!wIn.value) wIn.value = '70';
+            updateSizes();
+        }, 100);
+        
+        updateScene('office', document.querySelector('.env-card.active'));
+        adjustDarkness(0.55);
+    </script>
+</body>
+</html>
